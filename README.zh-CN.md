@@ -2,6 +2,10 @@
 
 [English](./README.md) | [中文](./README.zh-CN.md)
 
+## 🎬 演示视频
+
+[![ai-cloth 演示：AI 虚拟试穿全流程]](https://www.youtube.com/watch?v=1BvLeJZjBEA)
+
 AI 虚拟试穿平台：基于 NestJS + Prisma + AI 图片生成的全栈实现，包含配额管理、图片处理管线和基于角色的后台管理。
 
 ## 项目结构

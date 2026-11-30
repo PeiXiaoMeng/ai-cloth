@@ -2,6 +2,10 @@
 
 [English](./README.md) | [中文](./README.zh-CN.md)
 
+## 🎬 Demo
+
+[![ai-cloth demo: virtual try-on walkthrough]](https://www.youtube.com/watch?v=1BvLeJZjBEA)
+
 AI-powered virtual try-on platform: full-stack implementation with NestJS + Prisma + AI image generation, featuring quota management, image pipelines and role-based admin.
 
 ## Project Structure
