@@ -4,7 +4,11 @@
 
 ## 🎬 Demo
 
-[![ai-cloth demo: virtual try-on walkthrough]](https://www.youtube.com/watch?v=1BvLeJZjBEA)
+<div align="center">
+  <video src="https://github.com/user-attachments/assets/8207d18b-b877-439e-ae4d-43efefe8dc78" width="100%" controls></video>
+</div>
+
+[Watch on YouTube](https://www.youtube.com/watch?v=1BvLeJZjBEA)
 
 AI-powered virtual try-on platform: full-stack implementation with NestJS + Prisma + AI image generation, featuring quota management, image pipelines and role-based admin.
 
