@@ -1,5 +1,7 @@
 # ai-cloth
 
+[![codecov](https://codecov.io/gh/PeiXiaoMeng/ai-cloth/graph/badge.svg)](https://codecov.io/gh/PeiXiaoMeng/ai-cloth)
+
 [English](./README.md) | [中文](./README.zh-CN.md)
 
 ## 🎬 Demo
