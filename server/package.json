@@ -48,12 +48,18 @@
       "json",
       "ts"
     ],
-    "rootDir": "test",
-    "testRegex": ".*.spec.ts$",
+    "rootDir": ".",
+    "roots": [
+      "<rootDir>/test"
+    ],
+    "testRegex": "\\.spec\\.ts$",
     "transform": {
       "^.+\\.ts$": "ts-jest"
     },
-    "testEnvironment": "node",
-    "coverageDirectory": "../coverage"
+    "collectCoverageFrom": [
+      "src/**/*.ts"
+    ],
+    "coverageDirectory": "coverage",
+    "testEnvironment": "node"
   }
 }
