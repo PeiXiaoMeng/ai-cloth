@@ -44,10 +44,15 @@ AI-powered virtual try-on platform: full-stack implementation with NestJS + Pris
 - [x] **v0.3.0 — Item search (Elasticsearch)**
   - Full-text search over item titles with the **IK analyzer** (Chinese-aware tokenization), with keyword highlighting
 
-- [ ] **v0.4.0 — Automated tests & CI**
-  - Unit tests for service layer with **Jest** (mocking Prisma / DashScope clients)
-  - E2E API tests with **supertest** covering auth, quota and try-on flows
-  - **GitHub Actions** pipeline: lint + test + build on every pull request
+- [x] **v0.4.0 — Automated tests & CI**
+  - Use Jest for unit testing and set up a GitHub Actions pipeline that runs tests automatically on every pull request.
+
+- [ ] **v0.5.0 — Docker**
+  - Multi-stage Dockerfile + docker-compose.yml: one command brings up server + Redis + Elasticsearch with data persisted in volumes
+
+- [ ] **v0.6.0 — AI customer service bot**
+  - Tool-calling agent over existing APIs (item search, quota lookup, try-on history)
+  - Semantic search with ES kNN vectors; conversation memory (Redis + SQLite)
 
 ## Getting Started
 
