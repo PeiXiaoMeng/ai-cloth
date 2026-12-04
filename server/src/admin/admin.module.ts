@@ -4,10 +4,11 @@ import { AdminService } from './admin.service';
 import { AdminGuard } from './admin.guard';
 import { PrismaModule } from '../prisma/prisma.module';
 import { SearchModule } from '../search/search.module';
+import { SettingsModule } from '../settings/settings.module';
 
 @Module({
   // SearchModule provides ItemIndexService for the "Rebuild index" endpoint
-  imports: [PrismaModule, SearchModule],
+  imports: [PrismaModule, SearchModule, SettingsModule],
   controllers: [AdminController],
   providers: [AdminService, AdminGuard],
 })

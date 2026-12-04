@@ -104,6 +104,73 @@ export class DashscopeService {
   }
 
 
+
+  private get chatModel() {
+    return process.env.DASHSCOPE_CHAT_MODEL || 'qwen-plus';
+  }
+
+  /**
+   * AI chat with tool calling, via the OpenAI-compatible endpoint (qwen models).
+   * MOCK mode returns a canned reply without touching the network.
+   */
+  async chat(
+    messages: Array<{
+      role: string;
+      content: string | null;
+      tool_calls?: unknown[];
+      tool_call_id?: string;
+    }>,
+    tools?: Array<{ type: string; function: Record<string, unknown> }>,
+  ): Promise<{
+    content: string | null;
+    toolCalls: Array<{ id: string; name: string; args: string }>;
+    rawToolCalls: unknown[];
+  }> {
+    if (this.mock || !this.apiKey) {
+      this.logger.warn('[chat] MOCK mode, returning a canned reply');
+      const lastUser = [...messages].reverse().find((m) => m.role === 'user');
+      return {
+        content: `[MOCK] Received: ${lastUser?.content ?? ''} (DASHSCOPE_MOCK=true, no real model call)`,
+        toolCalls: [],
+        rawToolCalls: [],
+      };
+    }
+
+    const body: Record<string, unknown> = { model: this.chatModel, messages };
+    if (tools?.length) body.tools = tools;
+
+    let res;
+    try {
+      res = await axios.post(
+        'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions',
+        body,
+        {
+          headers: {
+            Authorization: `Bearer ${this.apiKey}`,
+            'Content-Type': 'application/json',
+          },
+          timeout: 60000,
+        },
+      );
+    } catch (e: any) {
+      const detail = e?.response?.data ?? e.message;
+      this.logger.error(`[chat] call failed: HTTP ${e?.response?.status ?? '-'} ${JSON.stringify(detail)}`);
+      throw new Error(`Chat call failed: ${JSON.stringify(detail)}`);
+    }
+
+    const msg = res?.data?.choices?.[0]?.message ?? {};
+    const rawToolCalls: any[] = Array.isArray(msg.tool_calls) ? msg.tool_calls : [];
+    return {
+      content: typeof msg.content === 'string' ? msg.content : null,
+      toolCalls: rawToolCalls.map((tc) => ({
+        id: String(tc.id ?? ''),
+        name: String(tc.function?.name ?? ''),
+        args: String(tc.function?.arguments ?? '{}'),
+      })),
+      rawToolCalls,
+    };
+  }
+
   private sleep(ms: number) {
     return new Promise((resolve) => setTimeout(resolve, ms));
   }

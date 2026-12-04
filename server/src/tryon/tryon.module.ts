@@ -10,5 +10,8 @@ import { SettingsModule } from '../settings/settings.module';
   imports: [SettingsModule],
   controllers: [TryonController],
   providers: [TryonService, TryonQueue, TryonProcessor, DashscopeService],
+  // TryonService: AgentModule reuses leftCount for the chat bot's quota tool
+  // DashscopeService: AgentModule reuses the API client for the chat loop
+  exports: [TryonService, DashscopeService],
 })
 export class TryonModule {}

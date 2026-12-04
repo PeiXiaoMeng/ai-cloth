@@ -19,6 +19,7 @@ import { AdminGuard } from './admin.guard';
 import { AdminService } from './admin.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ItemIndexService } from '../search/item-index.service';
+import { SettingsService } from '../settings/settings.service';
 
 // Category values are Chinese on purpose: they are data values shared with the mini-program filters
 const CATEGORIES = ['上衣', '裤子'];
@@ -58,6 +59,7 @@ export class AdminController {
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
     private readonly itemIndex: ItemIndexService,
+    private readonly settings: SettingsService,
   ) {}
 
   /** Admin login: returns a token valid for 7 days */
@@ -196,5 +198,39 @@ export class AdminController {
     } catch (e) {
       throw new BadRequestException((e as Error).message);
     }
+  }
+
+  // ---------- AI chat (customer-service bot) settings ----------
+
+  @Get('chat-settings')
+  @UseGuards(AdminGuard)
+  async getChatSettings() {
+    return {
+      enabled: await this.settings.getChatEnabled(),
+      dailyLimit: await this.settings.getChatDailyLimit(),
+      systemPrompt: await this.settings.getChatSystemPrompt(),
+    };
+  }
+
+  /** Partial update: pass only the fields to change */
+  @Put('chat-settings')
+  @UseGuards(AdminGuard)
+  async setChatSettings(
+    @Body() body: { enabled?: boolean; dailyLimit?: number; systemPrompt?: string },
+  ) {
+    try {
+      if (body.enabled !== undefined) {
+        await this.settings.setChatEnabled(body.enabled);
+      }
+      if (body.dailyLimit !== undefined) {
+        await this.settings.setChatDailyLimit(Number(body.dailyLimit));
+      }
+      if (body.systemPrompt !== undefined) {
+        await this.settings.setChatSystemPrompt(String(body.systemPrompt));
+      }
+    } catch (e) {
+      throw new BadRequestException((e as Error).message);
+    }
+    return this.getChatSettings();
   }
 }

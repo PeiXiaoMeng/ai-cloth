@@ -19,6 +19,8 @@ import { PrismaModule } from '../prisma/prisma.module';
     IndexWorker,
     SearchService,
   ],
-  exports: [ItemIndexService], // AdminModule reuses it for the "Rebuild index" endpoint
+  // ItemIndexService: AdminModule reuses it for the "Rebuild index" endpoint
+  // SearchService: AgentModule reuses it for the chat bot's item-search tool
+  exports: [ItemIndexService, SearchService],
 })
 export class SearchModule {}
