@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { View, Text, Input, ScrollView } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import { chatWithAgent, ensureLogin } from '../../services/api'
+import type { SuggestedAction } from '../../services/api'
 
 import './chat.scss'
 
@@ -9,6 +10,20 @@ interface Msg {
   id: number
   role: 'user' | 'assistant'
   text: string
+  /** What the bot did this turn; renders a jump chip under the bubble */
+  suggestedAction?: SuggestedAction | null
+}
+
+// history is a normal page (navigateTo); mine/home are tabBar pages (switchTab)
+const NAVIGATE_PATHS: Record<string, string> = {
+  history: '/pages/history/history',
+  mine: '/pages/mine/mine',
+  home: '/pages/index/index',
+}
+const NAVIGATE_LABELS: Record<string, string> = {
+  history: 'Go to Try-on History →',
+  mine: 'Go to My Profile →',
+  home: 'Back to Home →',
 }
 
 const GREETING =
@@ -22,11 +37,25 @@ export default function Chat() {
   const [sending, setSending] = useState(false)
   const [scrollInto, setScrollInto] = useState('msg-0')
 
-  const pushMessage = (role: Msg['role'], text: string) => {
-    const msg: Msg = { id: nextId++, role, text }
+  const pushMessage = (role: Msg['role'], text: string, suggestedAction?: SuggestedAction | null) => {
+    const msg: Msg = { id: nextId++, role, text, suggestedAction }
     setMessages((m) => [...m, msg])
     setScrollInto(`msg-${msg.id}`)
   }
+
+  const openSuggestion = (a: SuggestedAction) => {
+    if (a.type === 'search' && a.query) {
+      Taro.navigateTo({ url: `/pages/search/search?q=${encodeURIComponent(a.query)}` })
+    } else if (a.type === 'navigate' && a.page) {
+      const url = NAVIGATE_PATHS[a.page]
+      if (!url) return
+      if (a.page === 'history') Taro.navigateTo({ url })
+      else Taro.switchTab({ url })
+    }
+  }
+
+  const chipLabel = (a: SuggestedAction) =>
+    a.type === 'search' ? `View "${a.query}" in mall →` : NAVIGATE_LABELS[a.page ?? ''] ?? 'Open page →'
 
   const send = async () => {
     const text = input.trim()
@@ -36,8 +65,8 @@ export default function Chat() {
     setSending(true)
     try {
       await ensureLogin()
-      const { reply } = await chatWithAgent(text)
-      pushMessage('assistant', reply)
+      const { reply, suggestedAction } = await chatWithAgent(text)
+      pushMessage('assistant', reply, suggestedAction)
     } catch (e) {
       pushMessage('assistant', (e as Error).message || 'Sending failed, please try again later')
       Taro.vibrateShort({ type: 'light' }).catch(() => undefined)
@@ -52,7 +81,14 @@ export default function Chat() {
         <ScrollView className='messages' scrollY scrollIntoView={scrollInto} scrollWithAnimation enhanced showScrollbar={false}>
           {messages.map((m) => (
             <View key={m.id} id={`msg-${m.id}`} className={`row ${m.role}`}>
-              <Text className={`bubble ${m.role}`}>{m.text}</Text>
+              <View className='col'>
+                <Text className={`bubble ${m.role}`}>{m.text}</Text>
+                {m.role === 'assistant' && m.suggestedAction && (
+                  <Text className='search-chip' onClick={() => openSuggestion(m.suggestedAction!)}>
+                    {chipLabel(m.suggestedAction)}
+                  </Text>
+                )}
+              </View>
             </View>
           ))}
           {sending && (

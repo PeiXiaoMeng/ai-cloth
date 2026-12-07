@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { View, Text, Input, Image, ScrollView } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import { searchItems, resolveImg } from '../../services/api'
@@ -58,6 +58,13 @@ export default function Search() {
     setKeyword('')
     setResults(null)
   }
+
+  // Deep link support: the AI chat page jumps here with ?q=<keyword>
+  useEffect(() => {
+    const q = Taro.getCurrentInstance().router?.params?.q
+    if (q) doSearch(decodeURIComponent(q))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const clearHistory = () => {
     setHistory([])

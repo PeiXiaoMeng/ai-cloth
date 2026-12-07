@@ -179,9 +179,20 @@ export function searchItems(q: string): Promise<SearchResult> {
   return request<SearchResult>(`/items/search?q=${encodeURIComponent(q)}`)
 }
 
+/** Action the bot suggests: jump to search results or open a mall page */
+export interface SuggestedAction {
+  type: 'search' | 'navigate'
+  /** present when type === 'search' */
+  query?: string
+  /** present when type === 'navigate' */
+  page?: 'history' | 'mine' | 'home'
+}
+
 /** AI customer-service chat reply (v0.6.0, non-streaming MVP) */
 export interface ChatReply {
   reply: string
+  /** Renders a jump chip under the reply bubble */
+  suggestedAction: SuggestedAction | null
 }
 
 /** Send one message to the AI assistant and get the reply */
