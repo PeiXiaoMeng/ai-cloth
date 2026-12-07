@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
-/** Default persona of the customer-service bot (Chinese is intentional: it is sent to the qwen model) */
 /** Default persona of the customer-service bot (English to match the app UI) */
 export const DEFAULT_CHAT_SYSTEM_PROMPT =
   'You are the AI try-on shopping assistant of ai-cloth. Help users find clothes and answer' +

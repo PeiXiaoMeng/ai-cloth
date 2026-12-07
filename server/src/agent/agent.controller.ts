@@ -11,7 +11,7 @@ import { AgentService } from './agent.service';
 export class AgentController {
   constructor(private readonly agentService: AgentService) {}
 
-  /** POST /agent/chat { message } -> { reply } (non-streaming MVP; SSE later) */
+  /** POST /agent/chat { message } -> { reply, suggestedAction } (non-streaming MVP; SSE later) */
   @Post('chat')
   @UseGuards(JwtAuthGuard)
   async chat(@Req() req: Request & { userId: number }, @Body() body: { message?: string }) {

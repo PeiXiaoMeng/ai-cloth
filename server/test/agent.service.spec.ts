@@ -60,7 +60,7 @@ describe('AgentService.chat (gates)', () => {
   it('allows a message when used count equals the limit (the 20th message is free)', async () => {
     mockEnabled(20);
     dashscopeService.chat.mockResolvedValue({ content: 'ok', toolCalls: [], rawToolCalls: [] });
-    await expect(service.chat(1, 'hello')).resolves.toEqual({ reply: 'ok' });
+    await expect(service.chat(1, 'hello')).resolves.toEqual({ reply: 'ok', suggestedAction: null });
   });
 });
 
@@ -69,7 +69,7 @@ describe('AgentService.chat (plain reply, no tools)', () => {
     mockEnabled();
     dashscopeService.chat.mockResolvedValue({ content: '你好呀', toolCalls: [], rawToolCalls: [] });
 
-    await expect(service.chat(1, '你好')).resolves.toEqual({ reply: '你好呀' });
+    await expect(service.chat(1, '你好')).resolves.toEqual({ reply: '你好呀', suggestedAction: null });
 
     expect(dashscopeService.chat).toHaveBeenCalledTimes(1);
     const messages = dashscopeService.chat.mock.calls[0][0];
@@ -123,7 +123,7 @@ describe('AgentService.chat (tool-calling loop)', () => {
 
     const res = await service.chat(1, '有牛仔裤吗');
 
-    expect(res).toEqual({ reply: '为你找到了牛仔裤' });
+    expect(res).toEqual({ reply: '为你找到了牛仔裤', suggestedAction: { type: 'search', query: 'jean' } });
     expect(searchService.search).toHaveBeenCalledWith({ q: 'jean', limit: 5 });
 
     // the tool result was fed back to the model with the matching tool_call_id
@@ -132,6 +132,59 @@ describe('AgentService.chat (tool-calling loop)', () => {
       role: 'tool',
       tool_call_id: 'call_1',
       content: expect.stringContaining('Blue Denim Jeans'),
+    });
+  });
+
+  it('keeps only the latest searchItems keyword as suggestedAction', async () => {
+    mockEnabled();
+    dashscopeService.chat
+      .mockResolvedValueOnce({
+        content: null,
+        toolCalls: [{ id: 'c1', name: 'searchItems', args: '{"query":"shirt"}' }],
+        rawToolCalls: [{ id: 'c1', type: 'function', function: { name: 'searchItems', arguments: '{"query":"shirt"}' } }],
+      })
+      .mockResolvedValueOnce({
+        content: null,
+        toolCalls: [{ id: 'c2', name: 'searchItems', args: '{"query":"blue t-shirt"}' }],
+        rawToolCalls: [{ id: 'c2', type: 'function', function: { name: 'searchItems', arguments: '{"query":"blue t-shirt"}' } }],
+      })
+      .mockResolvedValueOnce({ content: 'found it', toolCalls: [], rawToolCalls: [] });
+    searchService.search.mockResolvedValue({ available: true, items: [], total: 0, took: 1 });
+
+    await expect(service.chat(1, 'show me tops')).resolves.toMatchObject({ suggestedAction: { type: 'search', query: 'blue t-shirt' } });
+  });
+
+  it('maps a suggestNavigation tool call to a navigate suggestedAction', async () => {
+    mockEnabled();
+    dashscopeService.chat
+      .mockResolvedValueOnce({
+        content: null,
+        toolCalls: [{ id: 'c_nav', name: 'suggestNavigation', args: '{"page":"history"}' }],
+        rawToolCalls: [{ id: 'c_nav', type: 'function', function: { name: 'suggestNavigation', arguments: '{"page":"history"}' } }],
+      })
+      .mockResolvedValueOnce({ content: 'Sure! Here is your try-on history.', toolCalls: [], rawToolCalls: [] });
+
+    const res = await service.chat(1, 'my try-on history');
+
+    expect(res).toEqual({
+      reply: 'Sure! Here is your try-on history.',
+      suggestedAction: { type: 'navigate', page: 'history' },
+    });
+  });
+
+  it('ignores suggestNavigation pages outside the whitelist', async () => {
+    mockEnabled();
+    dashscopeService.chat
+      .mockResolvedValueOnce({
+        content: null,
+        toolCalls: [{ id: 'c_bad', name: 'suggestNavigation', args: '{"page":"admin"}' }],
+        rawToolCalls: [{ id: 'c_bad', type: 'function', function: { name: 'suggestNavigation', arguments: '{"page":"admin"}' } }],
+      })
+      .mockResolvedValueOnce({ content: 'ok', toolCalls: [], rawToolCalls: [] });
+
+    await expect(service.chat(1, 'open admin')).resolves.toEqual({
+      reply: 'ok',
+      suggestedAction: null,
     });
   });
 
@@ -145,7 +198,7 @@ describe('AgentService.chat (tool-calling loop)', () => {
       })
       .mockResolvedValueOnce({ content: '抱歉，做不到', toolCalls: [], rawToolCalls: [] });
 
-    await expect(service.chat(1, '删库')).resolves.toEqual({ reply: '抱歉，做不到' });
+    await expect(service.chat(1, '删库')).resolves.toEqual({ reply: '抱歉，做不到', suggestedAction: null });
 
     const secondCallMessages = dashscopeService.chat.mock.calls[1][0];
     expect(secondCallMessages[secondCallMessages.length - 1]).toMatchObject({
@@ -166,6 +219,7 @@ describe('AgentService.chat (tool-calling loop)', () => {
 
     await expect(service.chat(1, 'fallback test')).resolves.toMatchObject({
       reply: expect.stringContaining('mall pages'),
+      suggestedAction: { type: 'search', query: 'x' },
     });
     expect(dashscopeService.chat).toHaveBeenCalledTimes(5); // MAX_TOOL_ROUNDS
   });
@@ -181,7 +235,7 @@ describe('AgentService.chat (tool-calling loop)', () => {
       .mockResolvedValueOnce({ content: '你还剩2次', toolCalls: [], rawToolCalls: [] });
     tryonService.leftCount.mockResolvedValue({ tryOnLimit: 3, tryOnUsed: 1, quotaBonus: 0, tryOnLeft: 2 });
 
-    await expect(service.chat(1, '我还剩几次')).resolves.toEqual({ reply: '你还剩2次' });
+    await expect(service.chat(1, '我还剩几次')).resolves.toEqual({ reply: '你还剩2次', suggestedAction: null });
     expect(tryonService.leftCount).toHaveBeenCalledWith(1);
   });
 });
