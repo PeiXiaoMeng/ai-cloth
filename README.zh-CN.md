@@ -20,7 +20,7 @@ AI 虚拟试穿平台：基于 NestJS + Prisma + AI 图片生成的全栈实现�
 |------|------|--------|
 | [`client/`](./client) | 衣服商城微信小程序 | Taro + React + TypeScript |
 | [`server/`](./server) | 后端 API 服务 | NestJS + Prisma + 阿里百炼（AI 试穿） |
-| [`webapp/`](./webapp) | 管理后台 | Vite + React |
+| [`admin/`](./admin) | 管理后台 | Vite + React |
 
 ## 功能特性
 
@@ -32,7 +32,7 @@ AI 虚拟试穿平台：基于 NestJS + Prisma + AI 图片生成的全栈实现�
 
 ## 开发路线（Roadmap）
 
-> 当前版本：**v0.2.0（MVP）** — 版本变更记录见 [Releases](../../releases)。
+> 当前版本：**v0.5.0（Docker 容器化）** — 版本变更记录见 [Releases](../../releases)。
 
 - [x] **v0.1.0 — MVP**
   - 同步 AI 试穿、衣服商城、配额管理、角色后台
@@ -47,7 +47,7 @@ AI 虚拟试穿平台：基于 NestJS + Prisma + AI 图片生成的全栈实现�
 - [x] **v0.4.0 — 自动化测试与 CI**
   - 使用 **Jest**单元测试，配置GitHub Actions流水线，PR时自动执行test
 
-- [ ] **v0.5.0 — Docker 容器化**
+- [x] **v0.5.0 — Docker 容器化**
   - 多阶段构建 Dockerfile + docker-compose.yml：一条命令拉起 server + Redis + Elasticsearch，数据通过数据卷持久化
 
 - [ ] **v0.6.0 — AI 客服机器人**
@@ -62,6 +62,21 @@ AI 虚拟试穿平台：基于 NestJS + Prisma + AI 图片生成的全栈实现�
 - npm
 
 ### 1. 服务端（server）
+
+#### 方式一：Docker（推荐）
+
+在项目根目录执行：
+
+```bash
+cp .env.example .env   # 可选：配置密钥 / API Key
+docker compose up -d --build
+```
+
+一条命令拉起 server + Redis + Elasticsearch，自动完成数据库迁移与首次 seed，API 地址：http://localhost:3000。
+
+#### 方式二：本地启动（无 Docker）
+
+先启动 Redis 和 Elasticsearch，再启动 server：
 
 ```bash
 cd server
@@ -79,10 +94,10 @@ npm run prisma:seed
 npm run start:dev
 ```
 
-### 2. 管理后台（webapp）
+### 2. 管理后台（admin）
 
 ```bash
-cd webapp
+cd admin
 npm install
 npm run dev
 ```

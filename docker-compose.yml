@@ -1,0 +1,77 @@
+name: ai-cloth
+
+services:
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    image: ai-cloth-server:0.5.0
+    container_name: ai-cloth-server
+    ports:
+      - "${SERVER_PORT:-3000}:3000"
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      # SQLite lives in the /data volume; service names resolve to container hostnames
+      DATABASE_URL: file:/data/dev.db
+      REDIS_URL: redis://redis:6379
+      ELASTICSEARCH_URL: http://elasticsearch:9200
+      JWT_SECRET: ${JWT_SECRET:-change-me-to-a-random-string}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123456}
+      WX_APPID: ${WX_APPID:-}
+      WX_SECRET: ${WX_SECRET:-}
+      WX_MOCK: ${WX_MOCK:-true}
+      DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:-}
+      DASHSCOPE_TRYON_MODEL: ${DASHSCOPE_TRYON_MODEL:-qwen-image-2.0}
+      DASHSCOPE_MOCK: ${DASHSCOPE_MOCK:-false}
+      DASHSCOPE_MOCK_DELAY: ${DASHSCOPE_MOCK_DELAY:-5000}
+      TRYON_CONCURRENCY: ${TRYON_CONCURRENCY:-3}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
+    volumes:
+      - server-data:/data
+      - uploads:/app/public/uploads
+    depends_on:
+      redis:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: ai-cloth-redis
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  elasticsearch:
+    image: elasticsearch:9.5.1
+    container_name: ai-cloth-elasticsearch
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+    ports:
+      - "${ES_PORT:-9200}:9200"
+    volumes:
+      - es-data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:9200/_cluster/health >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    restart: unless-stopped
+
+volumes:
+  server-data:
+  uploads:
+  redis-data:
+  es-data:
