@@ -4,7 +4,7 @@ set -e
 echo "[entrypoint] Applying database migrations ..."
 npx prisma migrate deploy
 
-# 首次启动时灌入示例数据；已有数据则跳过，避免 seed.ts 清空业务数据
+# eed sample data on first boot only; skip when data exists so seed.ts never wipes real data
 echo "[entrypoint] Checking seed data ..."
 COUNT="$(node -e "
 const { PrismaClient } = require('@prisma/client');

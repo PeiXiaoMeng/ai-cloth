@@ -3,7 +3,7 @@ FROM node:20-bookworm-slim AS build
 
 WORKDIR /app
 
-# Prisma 需要 openssl；ca-certificates 用于 ES/API 的 HTTPS 调用
+# Prisma requires openssl; ca-certificates is used for HTTPS calls to ES/APIs
 RUN apt-get update \
     && apt-get install -y --no-install-recommends openssl ca-certificates \
     && rm -rf /var/lib/apt/lists/*
@@ -29,7 +29,7 @@ RUN apt-get update \
     && mkdir -p /data /app/public/uploads \
     && chown -R node:node /data /app/public
 
-# 保留完整 node_modules：prisma CLI 与 ts-node（首次 seed）需要 devDependencies
+# Keep the full node_modules: prisma CLI and ts-node (first-boot seed) need devDependencies
 COPY --from=build --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/dist ./dist
 COPY --from=build --chown=node:node /app/prisma ./prisma

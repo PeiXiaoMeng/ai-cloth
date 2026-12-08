@@ -12,7 +12,7 @@ services:
     environment:
       NODE_ENV: production
       PORT: "3000"
-      # SQLite 落在命名卷 /data；容器内服务名即主机名
+      # SQLite lives in the /data volume; service names resolve to container hostnames
       DATABASE_URL: file:/data/dev.db
       REDIS_URL: redis://redis:6379
       ELASTICSEARCH_URL: http://elasticsearch:9200
