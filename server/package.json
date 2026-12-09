@@ -1,6 +1,6 @@
 {
   "name": "ai-cloth-server",
-  "version": "0.2.0",
+  "version": "0.5.0",
   "description": "Clothing mall backend (NestJS + Prisma + DashScope AI try-on)",
   "private": true,
   "scripts": {
@@ -10,6 +10,7 @@
     "start:prod": "node dist/main.js",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
+    "prisma:deploy": "prisma migrate deploy",
     "prisma:seed": "ts-node prisma/seed.ts",
     "test": "jest",
     "test:watch": "jest --watch",

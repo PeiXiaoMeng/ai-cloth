@@ -20,7 +20,7 @@ AI-powered virtual try-on platform: full-stack implementation with NestJS + Pris
 |-----------|-------------|------------|
 | [`client/`](./client) | WeChat Mini-Program for the clothing mall | Taro + React + TypeScript |
 | [`server/`](./server) | Backend API server | NestJS + Prisma + DashScope (AI try-on) |
-| [`webapp/`](./webapp) | Admin dashboard | Vite + React |
+| [`admin/`](./admin) | Admin dashboard | Vite + React |
 
 ## Features
 
@@ -32,7 +32,7 @@ AI-powered virtual try-on platform: full-stack implementation with NestJS + Pris
 
 ## Roadmap
 
-> Current version: **v0.2.0 (MVP)** — see [Releases](../../releases) for the changelog.
+> Current version: **v0.5.0 (Docker)** — see [Releases](../../releases) for the changelog.
 
 - [x] **v0.1.0 — MVP**
   - Synchronous AI try-on, clothing mall, quota management, role-based admin
@@ -47,7 +47,7 @@ AI-powered virtual try-on platform: full-stack implementation with NestJS + Pris
 - [x] **v0.4.0 — Automated tests & CI**
   - Use Jest for unit testing and set up a GitHub Actions pipeline that runs tests automatically on every pull request.
 
-- [ ] **v0.5.0 — Docker**
+- [x] **v0.5.0 — Docker**
   - Multi-stage Dockerfile + docker-compose.yml: one command brings up server + Redis + Elasticsearch with data persisted in volumes
 
 - [ ] **v0.6.0 — AI customer service bot**
@@ -62,6 +62,21 @@ AI-powered virtual try-on platform: full-stack implementation with NestJS + Pris
 - npm
 
 ### 1. Server
+
+#### Mode 1: Docker (recommended)
+
+From the repository root:
+
+```bash
+cp .env.example .env   # optional: set secrets / API keys
+docker compose up -d --build
+```
+
+One command starts server + Redis + Elasticsearch, applies DB migrations and seeds sample data on first boot. API: http://localhost:3000.
+
+#### Mode 2: Local (no Docker)
+
+Start Redis and Elasticsearch first, then the server:
 
 ```bash
 cd server
@@ -79,7 +94,7 @@ npm run prisma:seed
 npm run start:dev
 ```
 
-### 2. Admin Dashboard (webapp)
+### 2. Admin Dashboard (admin)
 
 ```bash
 cd webapp
