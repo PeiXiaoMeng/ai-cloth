@@ -50,7 +50,7 @@ AI 虚拟试穿平台：基于 NestJS + Prisma + AI 图片生成的全栈实现�
 - [x] **v0.5.0 — Docker 容器化**
   - 多阶段构建 Dockerfile + docker-compose.yml：一条命令拉起 server + Redis + Elasticsearch，数据通过数据卷持久化
 
-- [ ] **v0.6.0 — AI 客服机器人**
+- [x] **v0.6.0 — AI 客服机器人**
   - 基于现有 API 的工具调用 Agent（商品搜索、配额查询、试穿记录）
   - ES kNN 向量语义搜索；会话记忆（Redis + SQLite）
 

@@ -5,6 +5,7 @@ export default defineAppConfig({
     'pages/mine/mine',
     'pages/history/history',
     'pages/search/search',
+    'pages/chat/chat',
   ],
   tabBar: {
     color: '#999999',
@@ -17,6 +18,12 @@ export default defineAppConfig({
         text: 'Home',
         iconPath: './assets/tabbar/home.png',
         selectedIconPath: './assets/tabbar/home-active.png',
+      },
+      {
+        pagePath: 'pages/chat/chat',
+        text: 'Assistant',
+        iconPath: './assets/tabbar/chat.png',
+        selectedIconPath: './assets/tabbar/chat-active.png',
       },
       {
         pagePath: 'pages/mine/mine',

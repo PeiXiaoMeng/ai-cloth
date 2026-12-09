@@ -50,7 +50,7 @@ AI-powered virtual try-on platform: full-stack implementation with NestJS + Pris
 - [x] **v0.5.0 — Docker**
   - Multi-stage Dockerfile + docker-compose.yml: one command brings up server + Redis + Elasticsearch with data persisted in volumes
 
-- [ ] **v0.6.0 — AI customer service bot**
+- [x] **v0.6.0 — AI customer service bot**
   - Tool-calling agent over existing APIs (item search, quota lookup, try-on history)
   - Semantic search with ES kNN vectors; conversation memory (Redis + SQLite)
 
