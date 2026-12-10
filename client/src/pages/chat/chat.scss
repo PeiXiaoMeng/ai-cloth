@@ -94,6 +94,26 @@
     font-size: 28rpx;
   }
 
+  .mic {
+    margin-left: 16rpx;
+    padding: 0 22rpx;
+    height: 72rpx;
+    line-height: 72rpx;
+    border-radius: 36rpx;
+    font-size: 26rpx;
+    color: #666;
+    background: #f4f4f5;
+    white-space: nowrap;
+
+    &.recording {
+      color: #fff;
+      background: #ff4d6a;
+    }
+    &.busy {
+      color: #bbb;
+    }
+  }
+
   .send {
     margin-left: 20rpx;
     padding: 0 28rpx;

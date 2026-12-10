@@ -2,7 +2,9 @@ import Taro from '@tarojs/taro'
 import type { ClothingItem, TryOnQuota } from '../../types'
 
 /** Server base URL: for real-device debugging, use your computer's LAN IP, e.g. http://192.168.1.100:3000 */
-export const BASE_URL = 'http://localhost:3000'
+// export const BASE_URL = 'http://localhost:3000'
+export const BASE_URL = 'http://192.168.81.246:3000'
+
 
 const TOKEN_KEY = 'ai_cloth_token'
 
@@ -198,4 +200,40 @@ export interface ChatReply {
 /** Send one message to the AI assistant and get the reply */
 export function chatWithAgent(message: string): Promise<ChatReply> {
   return request<ChatReply>('/agent/chat', { method: 'POST', data: { message }, timeout: 60000 })
+}
+
+/** Upload a short voice clip and get the transcribed text (server-side ASR) */
+export function transcribeVoice(filePath: string): Promise<{ text: string }> {
+  return new Promise((resolve, reject) => {
+    Taro.uploadFile({
+      url: `${BASE_URL}/agent/voice`,
+      filePath,
+      name: 'file',
+      header: { Authorization: `Bearer ${getToken()}` },
+      success: (res) => {
+        if (res.statusCode === 401) {
+          clearToken()
+          reject(new Error('Please log in first'))
+          return
+        }
+        let body: any = res.data
+        try {
+          body = typeof res.data === 'string' ? JSON.parse(res.data) : res.data
+        } catch {
+          // keep the raw body for the error message below
+        }
+        if (res.statusCode >= 400) {
+          reject(new Error((body && body.message) || `Request failed (${res.statusCode})`))
+          return
+        }
+        const text = body?.text
+        if (typeof text !== 'string' || !text.trim()) {
+          reject(new Error('Speech recognition returned no text'))
+          return
+        }
+        resolve({ text: text.trim() })
+      },
+      fail: (e) => reject(new Error(e?.errMsg || 'Voice upload failed')),
+    })
+  })
 }

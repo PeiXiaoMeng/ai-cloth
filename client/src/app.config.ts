@@ -33,6 +33,11 @@ export default defineAppConfig({
       },
     ],
   },
+  permission: {
+    'scope.record': {
+      desc: '用于语音输入，快速向 AI 助手提问',
+    },
+  },
   window: {
     backgroundTextStyle: 'light',
     navigationBarBackgroundColor: '#fff',

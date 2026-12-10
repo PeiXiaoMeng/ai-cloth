@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { View, Text, Input, ScrollView } from '@tarojs/components'
 import Taro from '@tarojs/taro'
-import { chatWithAgent, ensureLogin } from '../../services/api'
+import { chatWithAgent, ensureLogin, transcribeVoice } from '../../services/api'
 import type { SuggestedAction } from '../../services/api'
 
 import './chat.scss'
@@ -36,6 +36,69 @@ export default function Chat() {
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
   const [scrollInto, setScrollInto] = useState('msg-0')
+  const [recording, setRecording] = useState(false)
+  const [transcribing, setTranscribing] = useState(false)
+  const recorder = useRef<ReturnType<typeof Taro.getRecorderManager> | null>(null)
+  const recordingRef = useRef(false) // mirrors `recording` for the unmount cleanup closure
+
+  // Wire the recorder once: stop -> upload to the server -> fill the input box
+  useEffect(() => {
+    const manager = Taro.getRecorderManager()
+    manager.onStop(async (res) => {
+      setRecording(false)
+      recordingRef.current = false
+      if (!res.tempFilePath) return
+      setTranscribing(true)
+      try {
+        await ensureLogin()
+        const { text } = await transcribeVoice(res.tempFilePath)
+        setInput(text)
+      } catch (e) {
+        Taro.showToast({ title: (e as Error).message || 'Recognition failed', icon: 'none' })
+      } finally {
+        setTranscribing(false)
+      }
+    })
+    manager.onError((res) => {
+      setRecording(false)
+      recordingRef.current = false
+      Taro.showToast({ title: res.errMsg || 'Recording failed', icon: 'none' })
+    })
+    recorder.current = manager
+    return () => {
+      if (!recordingRef.current) return
+      try {
+        manager.stop()
+      } catch {
+        // already stopped
+      }
+    }
+  }, [])
+
+  const toggleRecord = async () => {
+    if (transcribing) return
+    if (recording) {
+      recorder.current?.stop()
+      return
+    }
+    try {
+      const setting = await Taro.getSetting()
+      if (!setting.authSetting['scope.record']) {
+        await Taro.authorize({ scope: 'scope.record' })
+      }
+      recorder.current?.start({
+        duration: 60000,
+        format: 'mp3',
+        sampleRate: 16000,
+        numberOfChannels: 1,
+        encodeBitRate: 48000,
+      })
+      recordingRef.current = true
+      setRecording(true)
+    } catch {
+      Taro.showToast({ title: 'Microphone permission is required', icon: 'none' })
+    }
+  }
 
   const pushMessage = (role: Msg['role'], text: string, suggestedAction?: SuggestedAction | null) => {
     const msg: Msg = { id: nextId++, role, text, suggestedAction }
@@ -110,6 +173,12 @@ export default function Chat() {
           onInput={(e) => setInput(e.detail.value)}
           onConfirm={send}
         />
+        <Text
+          className={`mic ${recording ? 'recording' : ''} ${transcribing ? 'busy' : ''}`}
+          onClick={toggleRecord}
+        >
+          {recording ? 'Stop' : transcribing ? '...' : 'Mic'}
+        </Text>
         <Text className={`send ${input.trim() && !sending ? 'active' : ''}`} onClick={send}>
           Send
         </Text>
