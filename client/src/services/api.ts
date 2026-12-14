@@ -2,8 +2,8 @@ import Taro from '@tarojs/taro'
 import type { ClothingItem, TryOnQuota } from '../../types'
 
 /** Server base URL: for real-device debugging, use your computer's LAN IP, e.g. http://192.168.1.100:3000 */
-// export const BASE_URL = 'http://localhost:3000'
-export const BASE_URL = 'http://192.168.81.246:3000'
+export const BASE_URL = 'http://localhost:3000'
+// export const BASE_URL = 'http://192.168.81.246:3000'
 
 
 const TOKEN_KEY = 'ai_cloth_token'
@@ -180,6 +180,7 @@ export interface SearchResult {
 export function searchItems(q: string): Promise<SearchResult> {
   return request<SearchResult>(`/items/search?q=${encodeURIComponent(q)}`)
 }
+
 
 /** Action the bot suggests: jump to search results or open a mall page */
 export interface SuggestedAction {

@@ -29,6 +29,27 @@ const NAVIGATE_LABELS: Record<string, string> = {
 const GREETING =
   'Hi, I am your AI try-on assistant~ Ask me to find clothes (e.g. "any jeans?"), check your remaining try-on count, or answer questions about virtual try-on.'
 
+// The LLM sometimes answers a shopping request without calling searchItems,
+// which leaves suggestedAction empty. Fall back to a local search action so the
+// mall / outfit jump buttons are always available for product-like inputs.
+const CLOTHING_HINTS = [
+  'shirt', 't-shirt', 'tshirt', 'jeans', 'pants', 'trousers', 'leggings', 'legging',
+  'shorts', 'skirt', 'dress', 'jacket', 'coat', 'blouse', 'sweater', 'hoodie',
+  'top', 'bottom', 'outfit', 'clothes', 'clothing', 'wear', 'denim', 'leather',
+  'gray', 'grey', 'blue', 'white', 'black', 'brown', 'red', 'green', 'pink',
+]
+const QUESTION_HINTS = ['quota', 'try-on count', 'history', 'profile', 'how', 'why', 'what is', 'explain']
+
+function inferSuggestedAction(text: string): SuggestedAction | null {
+  const lower = text.toLowerCase().trim()
+  if (!lower) return null
+  if (QUESTION_HINTS.some((h) => lower.indexOf(h) >= 0)) return null
+  if (CLOTHING_HINTS.some((h) => lower.indexOf(h) >= 0)) {
+    return { type: 'search', query: text.trim() }
+  }
+  return null
+}
+
 let nextId = 1
 
 export default function Chat() {
@@ -117,6 +138,10 @@ export default function Chat() {
     }
   }
 
+  const openOutfit = (q: string) => {
+    Taro.navigateTo({ url: `/pages/outfit/outfit?q=${encodeURIComponent(q)}` })
+  }
+
   const chipLabel = (a: SuggestedAction) =>
     a.type === 'search' ? `View "${a.query}" in mall →` : NAVIGATE_LABELS[a.page ?? ''] ?? 'Open page →'
 
@@ -129,7 +154,7 @@ export default function Chat() {
     try {
       await ensureLogin()
       const { reply, suggestedAction } = await chatWithAgent(text)
-      pushMessage('assistant', reply, suggestedAction)
+      pushMessage('assistant', reply, suggestedAction ?? inferSuggestedAction(text))
     } catch (e) {
       pushMessage('assistant', (e as Error).message || 'Sending failed, please try again later')
       Taro.vibrateShort({ type: 'light' }).catch(() => undefined)
@@ -147,9 +172,16 @@ export default function Chat() {
               <View className='col'>
                 <Text className={`bubble ${m.role}`}>{m.text}</Text>
                 {m.role === 'assistant' && m.suggestedAction && (
-                  <Text className='search-chip' onClick={() => openSuggestion(m.suggestedAction!)}>
-                    {chipLabel(m.suggestedAction)}
-                  </Text>
+                  <View className='chips'>
+                    <Text className='search-chip' onClick={() => openSuggestion(m.suggestedAction!)}>
+                      {chipLabel(m.suggestedAction)}
+                    </Text>
+                    {m.suggestedAction.type === 'search' && m.suggestedAction.query && (
+                      <Text className='search-chip alt' onClick={() => openOutfit(m.suggestedAction!.query!)}>
+                        See outfit ideas →
+                      </Text>
+                    )}
+                  </View>
                 )}
               </View>
             </View>
