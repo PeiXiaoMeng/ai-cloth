@@ -171,6 +171,56 @@ export class DashscopeService {
     };
   }
 
+  /**
+   * Speech-to-text via DashScope's Qwen-ASR (OpenAI-compatible chat/completions endpoint).
+   * The audio is sent as a Base64 Data URI in an input_audio message; the transcript
+   * comes back in choices[0].message.content.
+   */
+  async transcribe(audio: Buffer, filename: string, mimeType = 'audio/mpeg'): Promise<string> {
+    if (this.mock || !this.apiKey) {
+      this.logger.warn('[asr] MOCK mode, returning a canned transcription');
+      return '[MOCK] find me a blue t-shirt';
+    }
+
+    // DashScope expects a data URI, not a multipart upload (base64 stays under 10MB for short clips)
+    const dataUri = 'data:' + mimeType + ';base64,' + audio.toString('base64');
+    const url =
+      process.env.DASHSCOPE_ASR_URL ||
+      'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions';
+    const body = {
+      model: process.env.DASHSCOPE_ASR_MODEL || 'qwen3-asr-flash',
+      messages: [
+        {
+          role: 'user',
+          content: [{ type: 'input_audio', input_audio: { data: dataUri } }],
+        },
+      ],
+      stream: false,
+    };
+
+    let res;
+    try {
+      res = await axios.post(url, body, {
+        headers: {
+          Authorization: 'Bearer ' + this.apiKey,
+          'Content-Type': 'application/json',
+        },
+        timeout: 60000,
+      });
+    } catch (e: any) {
+      const detail = e?.response?.data ?? e.message;
+      this.logger.error('[asr] call failed: HTTP ' + (e?.response?.status ?? '-') + ' ' + JSON.stringify(detail));
+      throw new Error('Speech recognition failed: ' + JSON.stringify(detail));
+    }
+
+    const text = res?.data?.choices?.[0]?.message?.content;
+    if (typeof text !== 'string' || !text.trim()) {
+      throw new Error('Speech recognition returned no text');
+    }
+    this.logger.log('[asr] success: ' + text.slice(0, 200));
+    return text.trim();
+  }
+
   private sleep(ms: number) {
     return new Promise((resolve) => setTimeout(resolve, ms));
   }

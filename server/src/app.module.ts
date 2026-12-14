@@ -9,6 +9,7 @@ import { TryonModule } from './tryon/tryon.module';
 import { SettingsModule } from './settings/settings.module';
 import { AdminModule } from './admin/admin.module';
 import { AgentModule } from './agent/agent.module';
+import { OutfitModule } from './outfit/outfit.module';
 
 @Module({
   imports: [
@@ -27,6 +28,7 @@ import { AgentModule } from './agent/agent.module';
     TryonModule,
     AdminModule,
     AgentModule,
+    OutfitModule,
   ],
 })
 export class AppModule {}

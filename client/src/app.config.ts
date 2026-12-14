@@ -6,6 +6,7 @@ export default defineAppConfig({
     'pages/history/history',
     'pages/search/search',
     'pages/chat/chat',
+    'pages/outfit/outfit',
   ],
   tabBar: {
     color: '#999999',

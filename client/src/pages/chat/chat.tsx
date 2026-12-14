@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { View, Text, Input, ScrollView } from '@tarojs/components'
 import Taro from '@tarojs/taro'
-import { chatWithAgent, ensureLogin } from '../../services/api'
+import { chatWithAgent, ensureLogin, transcribeVoice } from '../../services/api'
 import type { SuggestedAction } from '../../services/api'
 
 import './chat.scss'
@@ -29,6 +29,27 @@ const NAVIGATE_LABELS: Record<string, string> = {
 const GREETING =
   'Hi, I am your AI try-on assistant~ Ask me to find clothes (e.g. "any jeans?"), check your remaining try-on count, or answer questions about virtual try-on.'
 
+// The LLM sometimes answers a shopping request without calling searchItems,
+// which leaves suggestedAction empty. Fall back to a local search action so the
+// mall / outfit jump buttons are always available for product-like inputs.
+const CLOTHING_HINTS = [
+  'shirt', 't-shirt', 'tshirt', 'jeans', 'pants', 'trousers', 'leggings', 'legging',
+  'shorts', 'skirt', 'dress', 'jacket', 'coat', 'blouse', 'sweater', 'hoodie',
+  'top', 'bottom', 'outfit', 'clothes', 'clothing', 'wear', 'denim', 'leather',
+  'gray', 'grey', 'blue', 'white', 'black', 'brown', 'red', 'green', 'pink',
+]
+const QUESTION_HINTS = ['quota', 'try-on count', 'history', 'profile', 'how', 'why', 'what is', 'explain']
+
+function inferSuggestedAction(text: string): SuggestedAction | null {
+  const lower = text.toLowerCase().trim()
+  if (!lower) return null
+  if (QUESTION_HINTS.some((h) => lower.indexOf(h) >= 0)) return null
+  if (CLOTHING_HINTS.some((h) => lower.indexOf(h) >= 0)) {
+    return { type: 'search', query: text.trim() }
+  }
+  return null
+}
+
 let nextId = 1
 
 export default function Chat() {
@@ -36,6 +57,69 @@ export default function Chat() {
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
   const [scrollInto, setScrollInto] = useState('msg-0')
+  const [recording, setRecording] = useState(false)
+  const [transcribing, setTranscribing] = useState(false)
+  const recorder = useRef<ReturnType<typeof Taro.getRecorderManager> | null>(null)
+  const recordingRef = useRef(false) // mirrors `recording` for the unmount cleanup closure
+
+  // Wire the recorder once: stop -> upload to the server -> fill the input box
+  useEffect(() => {
+    const manager = Taro.getRecorderManager()
+    manager.onStop(async (res) => {
+      setRecording(false)
+      recordingRef.current = false
+      if (!res.tempFilePath) return
+      setTranscribing(true)
+      try {
+        await ensureLogin()
+        const { text } = await transcribeVoice(res.tempFilePath)
+        setInput(text)
+      } catch (e) {
+        Taro.showToast({ title: (e as Error).message || 'Recognition failed', icon: 'none' })
+      } finally {
+        setTranscribing(false)
+      }
+    })
+    manager.onError((res) => {
+      setRecording(false)
+      recordingRef.current = false
+      Taro.showToast({ title: res.errMsg || 'Recording failed', icon: 'none' })
+    })
+    recorder.current = manager
+    return () => {
+      if (!recordingRef.current) return
+      try {
+        manager.stop()
+      } catch {
+        // already stopped
+      }
+    }
+  }, [])
+
+  const toggleRecord = async () => {
+    if (transcribing) return
+    if (recording) {
+      recorder.current?.stop()
+      return
+    }
+    try {
+      const setting = await Taro.getSetting()
+      if (!setting.authSetting['scope.record']) {
+        await Taro.authorize({ scope: 'scope.record' })
+      }
+      recorder.current?.start({
+        duration: 60000,
+        format: 'mp3',
+        sampleRate: 16000,
+        numberOfChannels: 1,
+        encodeBitRate: 48000,
+      })
+      recordingRef.current = true
+      setRecording(true)
+    } catch {
+      Taro.showToast({ title: 'Microphone permission is required', icon: 'none' })
+    }
+  }
 
   const pushMessage = (role: Msg['role'], text: string, suggestedAction?: SuggestedAction | null) => {
     const msg: Msg = { id: nextId++, role, text, suggestedAction }
@@ -54,6 +138,10 @@ export default function Chat() {
     }
   }
 
+  const openOutfit = (q: string) => {
+    Taro.navigateTo({ url: `/pages/outfit/outfit?q=${encodeURIComponent(q)}` })
+  }
+
   const chipLabel = (a: SuggestedAction) =>
     a.type === 'search' ? `View "${a.query}" in mall →` : NAVIGATE_LABELS[a.page ?? ''] ?? 'Open page →'
 
@@ -66,7 +154,7 @@ export default function Chat() {
     try {
       await ensureLogin()
       const { reply, suggestedAction } = await chatWithAgent(text)
-      pushMessage('assistant', reply, suggestedAction)
+      pushMessage('assistant', reply, suggestedAction ?? inferSuggestedAction(text))
     } catch (e) {
       pushMessage('assistant', (e as Error).message || 'Sending failed, please try again later')
       Taro.vibrateShort({ type: 'light' }).catch(() => undefined)
@@ -84,9 +172,16 @@ export default function Chat() {
               <View className='col'>
                 <Text className={`bubble ${m.role}`}>{m.text}</Text>
                 {m.role === 'assistant' && m.suggestedAction && (
-                  <Text className='search-chip' onClick={() => openSuggestion(m.suggestedAction!)}>
-                    {chipLabel(m.suggestedAction)}
-                  </Text>
+                  <View className='chips'>
+                    <Text className='search-chip' onClick={() => openSuggestion(m.suggestedAction!)}>
+                      {chipLabel(m.suggestedAction)}
+                    </Text>
+                    {m.suggestedAction.type === 'search' && m.suggestedAction.query && (
+                      <Text className='search-chip alt' onClick={() => openOutfit(m.suggestedAction!.query!)}>
+                        See outfit ideas →
+                      </Text>
+                    )}
+                  </View>
                 )}
               </View>
             </View>
@@ -110,6 +205,12 @@ export default function Chat() {
           onInput={(e) => setInput(e.detail.value)}
           onConfirm={send}
         />
+        <Text
+          className={`mic ${recording ? 'recording' : ''} ${transcribing ? 'busy' : ''}`}
+          onClick={toggleRecord}
+        >
+          {recording ? 'Stop' : transcribing ? '...' : 'Mic'}
+        </Text>
         <Text className={`send ${input.trim() && !sending ? 'active' : ''}`} onClick={send}>
           Send
         </Text>
