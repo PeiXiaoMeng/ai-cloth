@@ -70,10 +70,14 @@ export default function Outfit() {
       const topItems = groups[0]
       const bottomGroups = groups.slice(1)
 
+      // Hats and shoes are neither tops nor bottoms — keep them out of the pairing list.
+      const isAccessory = (i: SearchItem) => i.category === 'Hats' || i.category === 'Shoes'
       const isBottom = (i: SearchItem) =>
-        i.category === 'Bottoms' ||
-        /jeans|pants|shorts|trouser|skirt|leggings|legging|tights|joggers/i.test(i.title)
-      const isTop = (i: SearchItem) => i.category === 'Tops' || !isBottom(i)
+        !isAccessory(i) &&
+        (i.category === 'Bottoms' ||
+          /jeans|pants|shorts|trouser|skirt|leggings|legging|tights|joggers/i.test(i.title))
+      const isTop = (i: SearchItem) =>
+        !isAccessory(i) && (i.category === 'Tops' || !isBottom(i))
 
       let tops = topItems.filter(isTop).slice(0, MAX_TOPS)
       if (tops.length === 0) {

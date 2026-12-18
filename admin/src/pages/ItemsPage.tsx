@@ -2,10 +2,16 @@ import { useEffect, useState } from 'react'
 import { createItem, deleteItem, fetchItems, reindexItems, updateItem, AdminItem } from '../api'
 
 // Category values are Chinese: they are data values shared with the server and mini-program
-const CATEGORIES = ['上衣', '裤子']
+const CATEGORIES = ['上衣', '裤子', '帽子', '鞋子']
 
 // Display helper: show a bilingual label while keeping the Chinese data value
-const categoryLabel = (c: string) => (c === '上衣' ? 'Tops' : 'Bottoms')
+const CATEGORY_LABELS: Record<string, string> = {
+  '上衣': 'Tops',
+  '裤子': 'Bottoms',
+  '帽子': 'Hats',
+  '鞋子': 'Shoes',
+}
+const categoryLabel = (c: string) => CATEGORY_LABELS[c] ?? c
 
 export default function ItemsPage() {
   const [items, setItems] = useState<AdminItem[]>([])

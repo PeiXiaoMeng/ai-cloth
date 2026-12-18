@@ -38,7 +38,7 @@ export const ITEMS_MAPPINGS = {
   properties: {
     id: { type: 'integer' },
     title: { type: 'text', analyzer: 'apparel', fields: { raw: { type: 'keyword' } } },
-    category: { type: 'keyword' }, // Tops | Bottoms (mapped from the Chinese DB values)
+    category: { type: 'keyword' }, // Tops | Bottoms | Hats | Shoes (mapped from the Chinese DB values)
     isNew: { type: 'boolean' },
     sort: { type: 'integer' },
     image: { type: 'keyword', index: false }, // display only, never queried

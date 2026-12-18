@@ -13,7 +13,7 @@ model ClothingItem {
   title     String // e.g. "Light Blue Graphic T-Shirt"
   image     String // item image path (/static/uploads/clothes/xxx.jpg)
   badge     String   @default("试穿") // badge label rendered by the mini-program
-  category  String   @default("") // category: 上衣 (tops) / 裤子 (bottoms)
+  category  String   @default("") // category: 上衣 (tops) / 裤子 (bottoms) / 帽子 (hats) / 鞋子 (shoes)
   isNew     Boolean  @default(false) // whether it is a new arrival ("New" tab)
   sort      Int      @default(0) // sort order, smaller values come first
   createdAt DateTime @default(now())

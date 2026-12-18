@@ -15,6 +15,8 @@ const TABS = [
   { key: 'new', label: 'New' },
   { key: 'clothes', label: 'Tops' },
   { key: 'pants', label: 'Bottoms' },
+  { key: 'hats', label: 'Hats' },
+  { key: 'shoes', label: 'Shoes' },
 ] as const
 
 type TabKey = (typeof TABS)[number]['key']
@@ -22,12 +24,16 @@ type TabKey = (typeof TABS)[number]['key']
 export default function Index() {
   const [items, setItems] = useState<ItemWithRatio[]>([])
   const [tab, setTab] = useState<TabKey>('all')
+  // Horizontal scroll offset of the tab bar; kept centered on the active tab
+  const [tabsScrollLeft, setTabsScrollLeft] = useState(0)
   // Independent two-column waterfall data per tab
   const [columnsByTab, setColumnsByTab] = useState<Record<TabKey, ItemWithRatio[][]>>({
     all: [[], []],
     new: [[], []],
     clothes: [[], []],
     pants: [[], []],
+    hats: [[], []],
+    shoes: [[], []],
   })
   const [loading, setLoading] = useState(true)
 
@@ -96,6 +102,8 @@ export default function Index() {
         if (key === 'new') return item.isNew
         if (key === 'clothes') return item.category === '上衣'
         if (key === 'pants') return item.category === '裤子'
+        if (key === 'hats') return item.category === '帽子'
+        if (key === 'shoes') return item.category === '鞋子'
         return true
       })
       // Assign to the shorter column first to build the waterfall layout
@@ -113,11 +121,47 @@ export default function Index() {
       new: build('new'),
       clothes: build('clothes'),
       pants: build('pants'),
+      hats: build('hats'),
+      shoes: build('shoes'),
     })
   }, [items])
 
   const goDetail = (item: ItemWithRatio) => {
     Taro.navigateTo({ url: `/pages/detail/detail?id=${item.id}` })
+  }
+
+  const centerTab = (key: TabKey) => {
+    const query = Taro.createSelectorQuery()
+    query.select('#tabs-scroll').boundingClientRect()
+    query.select(`#tab-${key}`).boundingClientRect()
+    query.select('#tabs-scroll').scrollOffset()
+    query.exec((res) => {
+      const container = res[0] as { left: number; width: number } | null
+      const target = res[1] as { left: number; width: number } | null
+      const offset = res[2] as { scrollLeft: number } | null
+      if (!container || !target) return
+
+      // Position of the tab relative to the scroll content (viewport-relative rect + current scroll)
+      const tabContentLeft = target.left - container.left + (offset?.scrollLeft ?? 0)
+      // Offset that puts the tab's center at the center of the visible tab bar
+      const next = Math.max(0, tabContentLeft + target.width / 2 - container.width / 2)
+
+      const current = offset?.scrollLeft ?? 0
+      if (Math.abs(next - current) < 1) return // already centered
+      // Re-tapping the active tab after a manual swipe: state already holds `next`,
+      // so nudge by 1px to force the native scroll-view to receive a changed value.
+      if (Math.abs(next - tabsScrollLeft) < 0.5) {
+        setTabsScrollLeft(next + 1)
+        Taro.nextTick(() => setTabsScrollLeft(next))
+      } else {
+        setTabsScrollLeft(next)
+      }
+    })
+  }
+
+  const selectTab = (key: TabKey) => {
+    setTab(key)
+    centerTab(key)
   }
 
   const columns = columnsByTab[tab]
@@ -138,17 +182,26 @@ export default function Index() {
         >
           <Text className='search-placeholder'>Search items</Text>
         </View>
-        <View className='tabs'>
+        <ScrollView
+          id='tabs-scroll'
+          className='tabs'
+          scrollX
+          enhanced
+          showScrollbar={false}
+          scrollLeft={tabsScrollLeft}
+          scrollWithAnimation
+        >
           {TABS.map((t) => (
             <View
               key={t.key}
+              id={`tab-${t.key}`}
               className={`tab ${tab === t.key ? 'tab-active' : ''}`}
-              onClick={() => setTab(t.key)}
+              onClick={() => selectTab(t.key)}
             >
               {t.label}
             </View>
           ))}
-        </View>
+        </ScrollView>
       </View>
 
       {/* Item area: one stacked ScrollView per tab, toggled via visibility to keep each scroll position */}

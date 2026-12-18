@@ -8,7 +8,7 @@ export interface AdminItem {
   id: number
   title: string
   image: string
-  category: string // 上衣 (tops) / 裤子 (bottoms)
+  category: string // 上衣 (tops) / 裤子 (bottoms) / 帽子 (hats) / 鞋子 (shoes)
   isNew: boolean
   sort: number
   createdAt: string

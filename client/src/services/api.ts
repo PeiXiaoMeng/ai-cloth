@@ -162,7 +162,7 @@ export function fetchHistory(): Promise<HistoryRecord[]> {
 export interface SearchItem {
   id: number
   title: string
-  category: string // Tops | Bottoms (already mapped by the sync layer)
+  category: string // Tops | Bottoms | Hats | Shoes (already mapped by the sync layer)
   isNew: boolean
   image: string
   highlight?: string // title with <em>...</em> around the matched words
