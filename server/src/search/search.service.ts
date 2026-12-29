@@ -3,7 +3,7 @@ import { ITEMS_ALIAS, ElasticsearchProvider } from './elasticsearch.provider';
 
 export interface SearchParams {
   q?: string;
-  category?: string; // Tops | Bottoms
+  category?: string; // Tops | Bottoms | Hats | Shoes
   isNew?: string; // 'true' filters new arrivals
   sort?: string; // 'new' | undefined (relevance / default ordering)
   limit?: number;

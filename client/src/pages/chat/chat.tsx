@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { View, Text, Input, ScrollView } from '@tarojs/components'
-import Taro from '@tarojs/taro'
+import Taro, { useDidShow } from '@tarojs/taro'
 import { chatWithAgent, ensureLogin, transcribeVoice } from '../../services/api'
 import type { SuggestedAction } from '../../services/api'
 
@@ -36,6 +36,8 @@ const CLOTHING_HINTS = [
   'shirt', 't-shirt', 'tshirt', 'jeans', 'pants', 'trousers', 'leggings', 'legging',
   'shorts', 'skirt', 'dress', 'jacket', 'coat', 'blouse', 'sweater', 'hoodie',
   'top', 'bottom', 'outfit', 'clothes', 'clothing', 'wear', 'denim', 'leather',
+  'hat', 'cap', 'beanie', 'shoe', 'sneaker', 'boot', 'sandal', 'loafer',
+  '帽子', '鞋', '裤子', '上衣', '衣服',
   'gray', 'grey', 'blue', 'white', 'black', 'brown', 'red', 'green', 'pink',
 ]
 const QUESTION_HINTS = ['quota', 'try-on count', 'history', 'profile', 'how', 'why', 'what is', 'explain']
@@ -61,6 +63,14 @@ export default function Chat() {
   const [transcribing, setTranscribing] = useState(false)
   const recorder = useRef<ReturnType<typeof Taro.getRecorderManager> | null>(null)
   const recordingRef = useRef(false) // mirrors `recording` for the unmount cleanup closure
+  const sendTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  // A chat request can hang (network hiccup) and leave `sending` stuck true,
+  // which greys out the Send button forever. Recover on every page show and
+  // via a hard watchdog below.
+  useDidShow(() => {
+    setSending(false)
+  })
 
   // Wire the recorder once: stop -> upload to the server -> fill the input box
   useEffect(() => {
@@ -87,6 +97,7 @@ export default function Chat() {
     })
     recorder.current = manager
     return () => {
+      if (sendTimerRef.current) clearTimeout(sendTimerRef.current)
       if (!recordingRef.current) return
       try {
         manager.stop()
@@ -151,6 +162,9 @@ export default function Chat() {
     setInput('')
     pushMessage('user', text)
     setSending(true)
+    // Hard watchdog: never let a hung request keep the composer greyed out.
+    if (sendTimerRef.current) clearTimeout(sendTimerRef.current)
+    sendTimerRef.current = setTimeout(() => setSending(false), 65000)
     try {
       await ensureLogin()
       const { reply, suggestedAction } = await chatWithAgent(text)
@@ -159,6 +173,8 @@ export default function Chat() {
       pushMessage('assistant', (e as Error).message || 'Sending failed, please try again later')
       Taro.vibrateShort({ type: 'light' }).catch(() => undefined)
     } finally {
+      if (sendTimerRef.current) clearTimeout(sendTimerRef.current)
+      sendTimerRef.current = null
       setSending(false)
     }
   }

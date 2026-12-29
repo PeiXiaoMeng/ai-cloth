@@ -10,6 +10,14 @@ import { PrismaService } from '../prisma/prisma.service';
 
 const NEW_WINDOW_MS = 30 * 24 * 3600 * 1000; // matches ItemsService: created within 30 days = "new"
 
+// DB stores Chinese category values; Elasticsearch stores English ones.
+const CATEGORY_TO_ES: Record<string, string> = {
+  '上衣': 'Tops',
+  '裤子': 'Bottoms',
+  '帽子': 'Hats',
+  '鞋子': 'Shoes',
+};
+
 @Injectable()
 export class ItemIndexService {
   private readonly logger = new Logger(ItemIndexService.name);
@@ -24,8 +32,7 @@ export class ItemIndexService {
     return {
       id: item.id,
       title: item.title,
-      category:
-        item.category === '上衣' ? 'Tops' : item.category === '裤子' ? 'Bottoms' : item.category,
+      category: CATEGORY_TO_ES[item.category] ?? item.category,
       isNew: Date.now() - new Date(item.createdAt).getTime() < NEW_WINDOW_MS,
       sort: item.sort,
       image: item.image,

@@ -11,7 +11,7 @@ async function main() {
   });
 
   // Seed clothing items (images live under server/public/clothes/)
-  // Categories: 上衣 (tops) / 裤子 (bottoms); "new arrivals" is not stored — computed
+  // Categories: 上衣 (tops) / 裤子 (bottoms) / 帽子 (hats) / 鞋子 (shoes); "new arrivals" is not stored — computed
   // dynamically by the server based on creation time (within 30 days)
   const items = [
     { title: 'Light Blue Graphic T-Shirt', image: '/static/clothes/1.jpg', category: '上衣', sort: 1 },

@@ -22,7 +22,7 @@ import { ItemIndexService } from '../search/item-index.service';
 import { SettingsService } from '../settings/settings.service';
 
 // Category values are Chinese on purpose: they are data values shared with the mini-program filters
-const CATEGORIES = ['上衣', '裤子'];
+const CATEGORIES = ['上衣', '裤子', '帽子', '鞋子'];
 
 // Item image upload: stored under public/uploads/items/
 const itemUploadInterceptor = () =>
@@ -98,7 +98,7 @@ export class AdminController {
     const title = String(body.title || '').trim();
     const category = String(body.category || '');
     if (!title) throw new BadRequestException('Item title is required');
-    if (!CATEGORIES.includes(category)) throw new BadRequestException('Category must be 上衣 (tops) or 裤子 (bottoms)');
+    if (!CATEGORIES.includes(category)) throw new BadRequestException('Category must be 上衣 (tops), 裤子 (bottoms), 帽子 (hats) or 鞋子 (shoes)');
     if (!file) throw new BadRequestException('Item image is required');
 
     const max = await this.prisma.clothingItem.aggregate({ _max: { sort: true } });
@@ -138,7 +138,7 @@ export class AdminController {
     if (body.category !== undefined) {
       const category = String(body.category);
       if (!CATEGORIES.includes(category)) {
-        throw new BadRequestException('Category must be 上衣 (tops) or 裤子 (bottoms)');
+        throw new BadRequestException('Category must be 上衣 (tops), 裤子 (bottoms), 帽子 (hats) or 鞋子 (shoes)');
       }
       data.category = category;
     }

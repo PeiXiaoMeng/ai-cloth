@@ -162,7 +162,7 @@ export function fetchHistory(): Promise<HistoryRecord[]> {
 export interface SearchItem {
   id: number
   title: string
-  category: string // Tops | Bottoms (already mapped by the sync layer)
+  category: string // Tops | Bottoms | Hats | Shoes (already mapped by the sync layer)
   isNew: boolean
   image: string
   highlight?: string // title with <em>...</em> around the matched words
@@ -176,9 +176,10 @@ export interface SearchResult {
   available: boolean // false = Elasticsearch is down on the server
 }
 
-/** Full-text search across item titles */
-export function searchItems(q: string): Promise<SearchResult> {
-  return request<SearchResult>(`/items/search?q=${encodeURIComponent(q)}`)
+/** Full-text search across item titles, optionally filtered by category (Tops | Bottoms | Hats | Shoes) */
+export function searchItems(q: string, category?: string): Promise<SearchResult> {
+  const query = `q=${encodeURIComponent(q)}${category ? `&category=${encodeURIComponent(category)}` : ''}`
+  return request<SearchResult>(`/items/search?${query}`)
 }
 
 

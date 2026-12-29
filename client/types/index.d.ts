@@ -8,7 +8,7 @@ export interface ClothingItem {
   title: string
   image: string
   badge: string
-  /** Category: 上衣 (tops) / 裤子 (bottoms) */
+  /** Category: 上衣 (tops) / 裤子 (bottoms) / 帽子 (hats) / 鞋子 (shoes) */
   category: string
   /** Whether it is a new arrival ("New" tab) */
   isNew: boolean
