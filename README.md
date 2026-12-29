@@ -32,7 +32,7 @@ AI-powered virtual try-on platform: full-stack implementation with NestJS + Pris
 
 ## Roadmap
 
-> Current version: **v0.5.0 (Docker)** — see [Releases](../../releases) for the changelog.
+> Current version: **v0.7.0 (Categories & Outfit Ideas)** — see [Releases](../../releases) for the changelog.
 
 - [x] **v0.1.0 — MVP**
   - Synchronous AI try-on, clothing mall, quota management, role-based admin
@@ -53,6 +53,15 @@ AI-powered virtual try-on platform: full-stack implementation with NestJS + Pris
 - [x] **v0.6.0 — AI customer service bot**
   - Tool-calling agent over existing APIs (item search, quota lookup, try-on history)
   - Semantic search with ES kNN vectors; conversation memory (Redis + SQLite)
+
+- [x] **v0.7.0 — Categories & outfit ideas**
+  - Added **Hats** and **Shoes** categories across server, admin, Elasticsearch sync, and mini-program
+  - Voice input in AI chat via server-side Qwen-ASR
+  - Outfit ideas page: category-driven 2-piece pairings (`Tops+Bottoms`, `Bottoms+Tops`, `Hats+Tops`, `Shoes+Bottoms`), reachable from AI chat jump chips
+
+- [ ] **v0.8.0 — Orders & Cart (.NET)** *(planned)*
+  - New ASP.NET Core 8 cart/order service behind an API gateway, with its own DB and shared JWT
+  - See [architecture design](./docs/design/order-cart-architecture.md)
 
 ## Getting Started
 
