@@ -36,6 +36,8 @@ const CLOTHING_HINTS = [
   'shirt', 't-shirt', 'tshirt', 'jeans', 'pants', 'trousers', 'leggings', 'legging',
   'shorts', 'skirt', 'dress', 'jacket', 'coat', 'blouse', 'sweater', 'hoodie',
   'top', 'bottom', 'outfit', 'clothes', 'clothing', 'wear', 'denim', 'leather',
+  'hat', 'cap', 'beanie', 'shoe', 'sneaker', 'boot', 'sandal', 'loafer',
+  '帽子', '鞋', '裤子', '上衣', '衣服',
   'gray', 'grey', 'blue', 'white', 'black', 'brown', 'red', 'green', 'pink',
 ]
 const QUESTION_HINTS = ['quota', 'try-on count', 'history', 'profile', 'how', 'why', 'what is', 'explain']

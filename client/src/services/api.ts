@@ -176,9 +176,10 @@ export interface SearchResult {
   available: boolean // false = Elasticsearch is down on the server
 }
 
-/** Full-text search across item titles */
-export function searchItems(q: string): Promise<SearchResult> {
-  return request<SearchResult>(`/items/search?q=${encodeURIComponent(q)}`)
+/** Full-text search across item titles, optionally filtered by category (Tops | Bottoms | Hats | Shoes) */
+export function searchItems(q: string, category?: string): Promise<SearchResult> {
+  const query = `q=${encodeURIComponent(q)}${category ? `&category=${encodeURIComponent(category)}` : ''}`
+  return request<SearchResult>(`/items/search?${query}`)
 }
 
 
