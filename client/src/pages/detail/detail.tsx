@@ -12,6 +12,7 @@ import {
 } from '../../services/api'
 import type { TryonTask } from '../../services/api'
 import QuotaPoster from '../../components/QuotaPoster'
+import { addToCart } from '../../services/store'
 import type { ClothingItem, TryOnQuota } from '../../../types'
 
 import './detail.scss'
@@ -216,6 +217,16 @@ export default function Detail() {
     setPreviewVisible(true)
   }
 
+  const handleAddToCart = async () => {
+    if (!item) return
+    try {
+      await addToCart(item)
+      Taro.showToast({ title: 'Added to cart', icon: 'success' })
+    } catch (e) {
+      Taro.showToast({ title: (e as Error).message || 'Failed to add to cart', icon: 'none' })
+    }
+  }
+
   // Navigate to try-on history: redirectTo replaces the current detail page, so "back" goes to the home page
   const goHistory = () => {
     Taro.redirectTo({ url: '/pages/history/history' })
@@ -240,6 +251,9 @@ export default function Detail() {
           <View className='header'>
             <Image className='item-img' src={resolveImg(item.image)} mode='widthFix' />
             <View className='item-title'>{item.title}</View>
+            <View className='add-cart-btn' onClick={handleAddToCart}>
+              <Text>Add to Cart</Text>
+            </View>
           </View>
         )}
 

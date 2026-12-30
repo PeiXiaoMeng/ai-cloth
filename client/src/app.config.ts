@@ -7,6 +7,8 @@ export default defineAppConfig({
     'pages/search/search',
     'pages/chat/chat',
     'pages/outfit/outfit',
+    'pages/cart/cart',
+    'pages/orders/orders',
   ],
   tabBar: {
     color: '#999999',

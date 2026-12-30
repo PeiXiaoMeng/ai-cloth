@@ -5,6 +5,10 @@ import type { ClothingItem, TryOnQuota } from '../../types'
 export const BASE_URL = 'http://localhost:3000'
 // export const BASE_URL = 'http://192.168.81.246:3000'
 
+/** .NET order/cart service base URL (port 5000); use your LAN IP on a real device */
+export const ORDER_BASE_URL = 'http://localhost:5000'
+// export const ORDER_BASE_URL = 'http://192.168.81.246:5000'
+
 
 const TOKEN_KEY = 'ai_cloth_token'
 
@@ -17,9 +21,13 @@ export function clearToken() {
 }
 
 /** Unified request wrapper that attaches the token automatically */
-export async function request<T = any>(url: string, options: Partial<Taro.request.Option> = {}): Promise<T> {
+export async function request<T = any>(
+  url: string,
+  options: Partial<Taro.request.Option> = {},
+  baseUrl: string = BASE_URL,
+): Promise<T> {
   const res = await Taro.request({
-    url: `${BASE_URL}${url}`,
+    url: `${baseUrl}${url}`,
     method: 'GET',
     ...options,
     header: {
@@ -36,6 +44,11 @@ export async function request<T = any>(url: string, options: Partial<Taro.reques
     throw new Error((res.data && res.data.message) || `Request failed (${res.statusCode})`)
   }
   return res.data as T
+}
+
+/** Request against the .NET order service */
+export function orderRequest<T = any>(url: string, options: Partial<Taro.request.Option> = {}): Promise<T> {
+  return request<T>(url, options, ORDER_BASE_URL)
 }
 
 /**

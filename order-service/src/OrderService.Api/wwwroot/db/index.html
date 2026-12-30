@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>OrderService · DB Viewer</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+      color: #222;
+      background: #f5f6f8;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 24px;
+      background: linear-gradient(90deg, #ff7d4d, #ff4d6a);
+      color: #fff;
+    }
+    header h1 { margin: 0; font-size: 20px; font-weight: 700; }
+    header .hint { font-size: 13px; opacity: .9; }
+    .layout { display: flex; min-height: calc(100vh - 60px); }
+    aside {
+      width: 220px;
+      flex-shrink: 0;
+      background: #fff;
+      border-right: 1px solid #e8e8ec;
+      padding: 16px 12px;
+    }
+    aside .cap { font-size: 12px; color: #999; padding: 0 10px 10px; text-transform: uppercase; letter-spacing: 1px; }
+    .table-btn {
+      display: block;
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      margin-bottom: 4px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: #333;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .table-btn:hover { background: #fff2f0; }
+    .table-btn.active { background: #ff4d6a; color: #fff; font-weight: 600; }
+    main { flex: 1; padding: 20px 24px; overflow: auto; }
+    .bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .bar h2 { margin: 0; font-size: 18px; }
+    .bar .meta { font-size: 13px; color: #888; }
+    .bar button {
+      padding: 6px 14px;
+      border: 1px solid #e0e0e6;
+      border-radius: 6px;
+      background: #fff;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .bar button:hover { border-color: #ff4d6a; color: #ff4d6a; }
+    .table-wrap {
+      background: #fff;
+      border-radius: 12px;
+      overflow: auto;
+      box-shadow: 0 2px 12px rgba(0,0,0,.04);
+    }
+    table { border-collapse: collapse; width: 100%; font-size: 13px; }
+    th, td {
+      text-align: left;
+      padding: 10px 14px;
+      border-bottom: 1px solid #f0f0f2;
+      white-space: nowrap;
+      max-width: 360px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    th { background: #fafafa; color: #666; font-weight: 600; position: sticky; top: 0; }
+    tr:last-child td { border-bottom: none; }
+    td.null { color: #bbb; font-style: italic; }
+    .empty { padding: 40px; text-align: center; color: #999; font-size: 14px; }
+    .error { color: #ff4d6a; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>OrderService · DB Viewer</h1>
+    <span class="hint">Read-only · local dev tool</span>
+  </header>
+  <div class="layout">
+    <aside>
+      <div class="cap">Tables</div>
+      <div id="tables"></div>
+    </aside>
+    <main>
+      <div class="bar">
+        <div>
+          <h2 id="title">Select a table</h2>
+          <div class="meta" id="meta"></div>
+        </div>
+        <button id="refresh">Refresh</button>
+      </div>
+      <div class="table-wrap" id="content">
+        <div class="empty">Click a table on the left to view its rows.</div>
+      </div>
+    </main>
+  </div>
+  <script>
+    let current = null;
+    const tablesEl = document.getElementById('tables');
+    const titleEl = document.getElementById('title');
+    const metaEl = document.getElementById('meta');
+    const contentEl = document.getElementById('content');
+
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    async function loadTables() {
+      const res = await fetch('/db/api/tables');
+      if (!res.ok) throw new Error('Failed to load tables (' + res.status + ')');
+      const tables = await res.json();
+      tablesEl.innerHTML = '';
+      tables.forEach(t => {
+        const btn = document.createElement('button');
+        btn.className = 'table-btn' + (t === current ? ' active' : '');
+        btn.textContent = t;
+        btn.onclick = () => selectTable(t);
+        tablesEl.appendChild(btn);
+      });
+      return tables;
+    }
+
+    async function selectTable(table) {
+      current = table;
+      document.querySelectorAll('.table-btn').forEach(b =>
+        b.classList.toggle('active', b.textContent === table));
+      titleEl.textContent = table;
+      metaEl.textContent = 'Loading…';
+      contentEl.innerHTML = '<div class="empty">Loading…</div>';
+      try {
+        const res = await fetch('/db/api/rows?table=' + encodeURIComponent(table));
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Request failed');
+        metaEl.textContent = data.rows.length + ' row(s) · limit ' + data.limit;
+        if (!data.columns.length) {
+          contentEl.innerHTML = '<div class="empty">No columns</div>';
+          return;
+        }
+        let html = '<table><thead><tr>' +
+          data.columns.map(c => '<th>' + esc(c) + '</th>').join('') +
+          '</tr></thead><tbody>';
+        if (!data.rows.length) {
+          html += '<tr><td colspan="' + data.columns.length + '" class="empty">No rows</td></tr>';
+        } else {
+          data.rows.forEach(row => {
+            html += '<tr>' + data.columns.map(c =>
+              row[c] === null
+                ? '<td class="null">NULL</td>'
+                : '<td title="' + esc(row[c]) + '">' + esc(row[c]) + '</td>'
+            ).join('') + '</tr>';
+          });
+        }
+        html += '</tbody></table>';
+        contentEl.innerHTML = html;
+      } catch (e) {
+        metaEl.textContent = '';
+        contentEl.innerHTML = '<div class="empty error">' + esc(e.message) + '</div>';
+      }
+    }
+
+    document.getElementById('refresh').onclick = () => current ? selectTable(current) : loadTables();
+
+    (async () => {
+      try {
+        const tables = await loadTables();
+        if (tables.length) await selectTable(tables[0]);
+      } catch (e) {
+        contentEl.innerHTML = '<div class="empty error">' + esc(e.message) + '</div>';
+      }
+    })();
+  </script>
+</body>
+</html>
